@@ -257,7 +257,7 @@ jobs:
           APK=$(find app/build/outputs/apk -name "*.apk" -type f 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
             echo "::error::No APK found. Build outputs:"
-            find app/build/outputs -type f 2>/dev/null | head -30
+            find app/build/outputs -type f -path "*/apk/*" 2>/dev/null | head -30
             exit 1
           fi
           FINAL_NAME="collie-retained-${{ steps.check.outputs.tag }}.apk"
@@ -286,7 +286,7 @@ jobs:
           fi
           if [ "$VERSION_NAME" != "$EXPECTED" ]; then
             echo "::error::VERSION MISMATCH! APK says '$VERSION_NAME' but expected '$EXPECTED'."
-            echo "::error::Refusing to publish."
+            echo "Refusing to publish."
             exit 1
           fi
           echo "✓ Version verified: $VERSION_NAME"
@@ -307,7 +307,15 @@ jobs:
           PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
           TAG_NAME: "retained-${{ steps.check.outputs.tag }}"
         run: |
-          COMMIT_SHA=$(git rev-parse HEAD)
+          # Get the latest commit SHA from the fork's main branch
+          COMMIT_SHA=$(curl -s -H "Authorization: token $PUSH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/git/ref/heads/main" \
+            | python3 -c "import sys,json; print(json.load(sys.stdin)['object']['sha'])")
+
+          if [ -z "$COMMIT_SHA" ]; then
+            echo "::error::Could not resolve main branch SHA."
+            exit 1
+          fi
 
           # Check if tag ref already exists
           EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
