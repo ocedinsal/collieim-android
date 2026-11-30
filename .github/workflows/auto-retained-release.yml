@@ -257,7 +257,7 @@ jobs:
           APK=$(find app/build/outputs/apk -name "*.apk" -type f 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
             echo "::error::No APK found. Build outputs:"
-            find app/build/outputs -type f -path "*/apk/*" 2>/dev/null | head -30
+            find app/build/outputs -type f 2>/dev/null | head -30
             exit 1
           fi
           FINAL_NAME="collie-retained-${{ steps.check.outputs.tag }}.apk"
@@ -276,7 +276,7 @@ jobs:
             echo "::error::aapt2 not found in $ANDROID_HOME/build-tools. Cannot verify version. Aborting."
             exit 1
           fi
-          echo "Using aapt2: $AAPT2"
+          echo "Using $AAPT2"
           VERSION_NAME=$("$AAPT2" dump badging "$APK" 2>/dev/null | grep "versionName" | sed "s/.*versionName='\([^']*\)'.*/\1/")
           echo "APK versionName: $VERSION_NAME"
           echo "Expected version: $EXPECTED"
@@ -286,7 +286,7 @@ jobs:
           fi
           if [ "$VERSION_NAME" != "$EXPECTED" ]; then
             echo "::error::VERSION MISMATCH! APK says '$VERSION_NAME' but expected '$EXPECTED'."
-            echo "Refusing to publish."
+            echo "::error::Refusing to publish."
             exit 1
           fi
           echo "✓ Version verified: $VERSION_NAME"
@@ -296,7 +296,7 @@ jobs:
             exit 1
           fi
           if ! "$AAPT2" dump strings "$APK" 2>/dev/null | grep -q "Keep view-once media"; then
-            echo "::error::Retention UI strings missing from APK."
+            echo "::error::Retention UI strings missing from APK. Retention features not included in build."
             exit 1
           fi
           echo "✓ Retention strings verified in APK."
@@ -365,7 +365,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.already.outputs.built == 'no'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd6408543fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: "retained-${{ steps.check.outputs.tag }}"
           name: "Collie Retained ${{ steps.check.outputs.tag }}"
