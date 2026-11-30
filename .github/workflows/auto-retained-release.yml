@@ -307,15 +307,7 @@ jobs:
           PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
           TAG_NAME: "retained-${{ steps.check.outputs.tag }}"
         run: |
-          # Get the latest commit SHA from the fork's main branch
-          COMMIT_SHA=$(curl -s -H "Authorization: token $PUSH_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/git/ref/heads/main" \
-            | python3 -c "import sys,json; print(json.load(sys.stdin)['object']['sha'])")
-
-          if [ -z "$COMMIT_SHA" ]; then
-            echo "::error::Could not resolve main branch SHA."
-            exit 1
-          fi
+          COMMIT_SHA=$(git rev-parse HEAD)
 
           # Check if tag ref already exists
           EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
