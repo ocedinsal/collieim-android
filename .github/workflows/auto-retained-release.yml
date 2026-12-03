@@ -384,7 +384,7 @@ jobs:
               for r in data:
                   if r['tag_name'].startswith('retained-') and r['tag_name'] != current:
                       print(f\"{r['id']}|{r['tag_name']}\")
-              " > /tmp/old_releases.txt; then
+              " > /tmp/old_releases_and_tags.txt; then
             echo "::warning::Could not delete old releases (API error). Skipping cleanup."
             exit 0
           fi
@@ -396,7 +396,7 @@ jobs:
             curl -s -X DELETE -H "Authorization: token $PUSH_TOKEN" \
               "https://api.github.com/repos/${{ github.repository }}/git/refs/tags/$TAG" > /dev/null
             COUNT=$((COUNT + 1))
-          done < /tmp/old_releases.txt
+          done < /tmp/old_releases_and_tags.txt
           echo "Deleted $COUNT old release(s) and tag(s). Keeping: $CURRENT_TAG"
 
           # Delete any orphaned retained tags (no release)
