@@ -34,6 +34,12 @@ jobs:
               if not tags:
                   print('::error::No stable release found matching expected tag format. Skipping.', file=sys.stderr)
                   sys.exit(1)
+              def _k(t):
+                  for p in ('stable-collie-','collie-stable-','stable-','collie-'):
+                      t = t.removeprefix(p)
+                  return [(0, int(x)) if x.isdigit() else (1, x)
+                          for x in re.split(r'[.\-]', t.lstrip('v'))]
+              tags.sort(key=_k, reverse=True)
               print(tags[0])
               ")
           if [ -z "$TAG" ]; then
@@ -242,8 +248,8 @@ jobs:
         run: |
           chmod +x gradlew
           rm -rf app/build/outputs/apk
-          echo "kotlin.daemon.jvmargs=-Xmx4g" >> gradle.properties
           ./gradlew assembleProdWebsiteRelease \
+            -Pkotlin.daemon.jvmargs=-Xmx4g \
             -x lintVitalProdWebsiteRelease \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/release.keystore" \
             -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
