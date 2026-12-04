@@ -34,7 +34,14 @@ jobs:
               if not tags:
                   print('::error::No stable release found matching expected tag format. Skipping.', file=sys.stderr)
                   sys.exit(1)
-              tags.sort(key=lambda x: x[1], reverse=True)
+              def _v(t):
+                  for p in ('stable-collie-','collie-stable-','stable-','collie-'):
+                      t = t.removeprefix(p)
+                  for s in ('-stable-collie','-collie-stable','-stable','-collie'):
+                      t = t.removesuffix(s)
+                  return [(0, int(x)) if x.isdigit() else (1, x)
+                          for x in re.split(r'[.\-]', t.lstrip('v'))]
+              tags.sort(key=lambda x: (x[1], _v(x[0])), reverse=True)
               print(tags[0][0])
               ")
           if [ -z "$TAG" ]; then
