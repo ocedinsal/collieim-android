@@ -27,20 +27,15 @@ jobs:
               if not isinstance(data, list):
                   print('::error::Upstream API returned an error:', data.get('message', data), file=sys.stderr)
                   sys.exit(1)
-              tags = [r['tag_name'] for r in data
+              tags = [(r['tag_name'], r['published_at']) for r in data
                       if not r['draft']
                       and not r['prerelease']
                       and re.match(r'^(?:stable-collie-|collie-stable-|stable-|collie-)?v?\d+(?:\.\d+)*(?:-\d+)*(?:-rc\d+)?(?:(?:-stable-collie|-collie-stable|-stable|-collie))?$', r['tag_name'])]
               if not tags:
                   print('::error::No stable release found matching expected tag format. Skipping.', file=sys.stderr)
                   sys.exit(1)
-              def _k(t):
-                  for p in ('stable-collie-','collie-stable-','stable-','collie-'):
-                      t = t.removeprefix(p)
-                  return [(0, int(x)) if x.isdigit() else (1, x)
-                          for x in re.split(r'[.\-]', t.lstrip('v'))]
-              tags.sort(key=_k, reverse=True)
-              print(tags[0])
+              tags.sort(key=lambda x: x[1], reverse=True)
+              print(tags[0][0])
               ")
           if [ -z "$TAG" ]; then
             echo "::error::Could not determine upstream release tag"
