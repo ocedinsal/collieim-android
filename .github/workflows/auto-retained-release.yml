@@ -49,6 +49,7 @@ jobs:
             exit 1
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Check if already built
         id: already
         env:
@@ -75,6 +76,7 @@ jobs:
                   print('no')
               ")
           echo "built=$EXISTS" >> "$GITHUB_OUTPUT"
+
       - name: Checkout upstream tag
         if: steps.already.outputs.built == 'no'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +99,7 @@ jobs:
           else
             echo "Patch: $(wc -l < /tmp/retention.patch) lines"
           fi
+
       - name: Download retention overlay
         if: steps.already.outputs.built == 'no'
         env:
@@ -111,6 +114,7 @@ jobs:
           else
             echo "No overlay script found. Skipping."
           fi
+
       - name: Apply retention patch
         if: steps.already.outputs.built == 'no'
         run: |
@@ -118,12 +122,14 @@ jobs:
             echo "Empty patch, nothing to apply."
             exit 0
           fi
+
           if git apply --check /tmp/retention.patch 2>/dev/null; then
             echo "Patch applies cleanly."
             git apply /tmp/retention.patch
           else
             echo "Clean apply failed. Trying 3-way merge..."
             git apply --3way /tmp/retention.patch 2>&1 || true
+
             CONFLICTS=$(git diff --name-only --diff-filter=U 2>/dev/null)
             if [ -n "$CONFLICTS" ]; then
               echo "3-way merge left conflicts. Resolving by taking upstream (HEAD):"
@@ -141,10 +147,13 @@ jobs:
               echo "3-way merge applied with some fallbacks. No conflicts to resolve."
             fi
           fi
+
           git checkout HEAD -- gradle.properties 2>/dev/null || true
+
           echo "Final state:"
           git status --short
           git diff --stat HEAD
+
       - name: Apply retention overlay
         if: steps.already.outputs.built == 'no'
         run: |
@@ -160,10 +169,12 @@ jobs:
             echo "::error::Overlay script failed."
             exit 1
           fi
+
       - name: Verify retention code present in source
         if: steps.already.outputs.built == 'no'
         run: |
           MISSING=0
+
           check_file() {
             local file="$1"
             local pattern="$2"
@@ -175,39 +186,53 @@ jobs:
               MISSING=1
             fi
           }
+
           # SettingsValues.kt — property definitions
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isKeepViewOnceMessages"
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isKeepExpiringMessages"
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isIgnoreRemoteDelete"
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isDeleteMediaOnly"
+
           # DataMessageProcessor.kt — core retention logic
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isIgnoreRemoteDelete"
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isKeepExpiringMessages"
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isKeepViewOnceMessages"
+
           # SyncMessageProcessor.kt — view-once sync logic
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/SyncMessageProcessor.kt" "isKeepViewOnceMessages"
+
           # AttachmentUtil.kt — delete media only logic
           check_file "app/src/main/java/org/thoughtcrime/securesms/util/AttachmentUtil.kt" "isDeleteMediaOnly"
+
           # MessageTable.kt — deleteAttachmentsOnly method
           check_file "app/src/main/java/org/thoughtcrime/securesms/database/MessageTable.kt" "deleteAttachmentsOnly"
+
           # ChatsSettingsRepository.kt — UI accessors
           check_file "app/src/main/java/org/thoughtcrime/securesms/components/settings/app/chats/ChatsSettingsRepository.kt" "isKeepViewOnceMessages"
+
           # ChatsSettingsViewModel.kt — event handlers
           check_file "app/src/main/java/org/thoughtcrime/securesms/components/settings/app/chats/ChatsSettingsViewModel.kt" "setKeepExpiringMessages"
+
           # ChatsSettingsEvents.kt — event definitions
           check_file "feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsEvents.kt" "KeepExpiringMessagesChanged"
+
           # ChatsSettingsState.kt — UI state fields
           check_file "feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsState.kt" "keepExpiringMessages"
+
           # ChatsSettingsScreen.kt — UI toggle rows
           check_file "feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsScreen.kt" "keepExpiringMessages"
+
           # strings1.xml — UI string resources
           check_file "feature/app-settings/src/main/res/values/strings1.xml" "ChatsSettingsFragment__ignore_remote_delete"
+
           if [ "$MISSING" -eq 1 ]; then
             echo "::error::Retention features are NOT fully present in the source tree."
             echo "::error::The patch likely failed to apply to one or more files. Regenerate retention.patch against the current tag."
             exit 1
           fi
+
           echo "✓ All retention identifiers verified in source (11 files checked)."
+
       - name: Set up JDK 21
         if: steps.already.outputs.built == 'no'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -219,6 +244,7 @@ jobs:
         if: steps.already.outputs.built == 'no'
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$GITHUB_WORKSPACE/release.keystore"
+
       - name: Build APK
         if: steps.already.outputs.built == 'no'
         run: |
@@ -231,6 +257,7 @@ jobs:
             -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
             -Pandroid.injected.signing.key.alias="${{ secrets.ANDROID_KEY_ALIAS }}" \
             -Pandroid.injected.signing.key.password="${{ secrets.ANDROID_KEY_PASSWORD }}"
+
       - name: Find and rename APK
         if: steps.already.outputs.built == 'no'
         id: find_apk
@@ -245,19 +272,12 @@ jobs:
           mv "$APK" "./$FINAL_NAME"
           echo "Renamed to: $FINAL_NAME ($(du -h "./$FINAL_NAME" | cut -f1))"
           echo "path=./$FINAL_NAME" >> "$GITHUB_OUTPUT"
+
       - name: Verify APK version matches expected tag
         if: steps.already.outputs.built == 'no'
         run: |
           APK="${{ steps.find_apk.outputs.path }}"
           EXPECTED="${{ steps.check.outputs.tag }}"
-          EXPECTED="${EXPECTED#stable-collie-}"
-          EXPECTED="${EXPECTED#collie-stable-}"
-          EXPECTED="${EXPECTED#stable-}"
-          EXPECTED="${EXPECTED#collie-}"
-          EXPECTED="${EXPECTED%-stable-collie}"
-          EXPECTED="${EXPECTED%-collie-stable}"
-          EXPECTED="${EXPECTED%-stable}"
-          EXPECTED="${EXPECTED%-collie}"
           EXPECTED="${EXPECTED#v}"
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name "aapt2" -type f 2>/dev/null | head -1)
           if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
@@ -278,6 +298,7 @@ jobs:
             exit 1
           fi
           echo "✓ Version verified: $VERSION_NAME"
+
           if ! "$AAPT2" dump strings "$APK" 2>/dev/null | grep -q "Ignore remote delete"; then
             echo "::error::Retention UI strings missing from APK. Retention features not included in build."
             exit 1
@@ -287,6 +308,7 @@ jobs:
             exit 1
           fi
           echo "✓ Retention strings verified in APK."
+
       - name: Create annotated tag
         if: steps.already.outputs.built == 'no'
         env:
@@ -294,14 +316,17 @@ jobs:
           TAG_NAME: "retained-${{ steps.check.outputs.tag }}"
         run: |
           COMMIT_SHA=$(git rev-parse HEAD)
+
           # Check if tag ref already exists
           EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "Authorization: token $PUSH_TOKEN" \
             "https://api.github.com/repos/${{ github.repository }}/git/ref/tags/$TAG_NAME")
+
           if [ "$EXISTING" = "200" ]; then
             echo "Tag $TAG_NAME already exists. Skipping."
             exit 0
           fi
+
           # 1. Create tag object
           TAG_OBJECT=$(curl -s -X POST \
             -H "Authorization: token $PUSH_TOKEN" \
@@ -313,11 +338,14 @@ jobs:
               \"object\": \"$COMMIT_SHA\",
               \"type\": \"commit\"
             }")
+
           TAG_SHA=$(echo "$TAG_OBJECT" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['sha'])" 2>/dev/null)
+
           if [ -z "$TAG_SHA" ]; then
             echo "::error::Failed to create tag object. Response: $TAG_OBJECT"
             exit 1
           fi
+
           # 2. Create ref pointing to tag object
           REF_RESPONSE=$(curl -s -X POST \
             -H "Authorization: token $PUSH_TOKEN" \
@@ -327,11 +355,14 @@ jobs:
               \"ref\": \"refs/tags/$TAG_NAME\",
               \"sha\": \"$TAG_SHA\"
             }")
+
           if ! echo "$REF_RESPONSE" | grep -q '"ref"'; then
             echo "::error::Failed to create tag ref. Response: $REF_RESPONSE"
             exit 1
           fi
+
           echo "Created annotated tag: $TAG_NAME (message: Release $TAG_NAME)"
+
       - name: Create GitHub Release
         if: steps.already.outputs.built == 'no'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
@@ -375,6 +406,7 @@ jobs:
             COUNT=$((COUNT + 1))
           done < /tmp/old_releases_and_tags.txt
           echo "Deleted $COUNT old release(s) and tag(s). Keeping: $CURRENT_TAG"
+
           # Delete any orphaned retained tags (no release)
           ORPHAN_COUNT=0
           while read -r ORPHAN_TAG; do
