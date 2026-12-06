@@ -278,6 +278,14 @@ jobs:
         run: |
           APK="${{ steps.find_apk.outputs.path }}"
           EXPECTED="${{ steps.check.outputs.tag }}"
+          EXPECTED="${EXPECTED#stable-collie-}"
+          EXPECTED="${EXPECTED#collie-stable-}"
+          EXPECTED="${EXPECTED#stable-}"
+          EXPECTED="${EXPECTED#collie-}"
+          EXPECTED="${EXPECTED%-stable-collie}"
+          EXPECTED="${EXPECTED%-collie-stable}"
+          EXPECTED="${EXPECTED%-stable}"
+          EXPECTED="${EXPECTED%-collie}"
           EXPECTED="${EXPECTED#v}"
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name "aapt2" -type f 2>/dev/null | head -1)
           if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
