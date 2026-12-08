@@ -559,7 +559,7 @@ public abstract class MessageRecord extends DisplayRecord {
           previouslyKnownAs = SignalE164Util.prettyPrint(profileChangeDetails.learnedProfileName.e164);
         } else if (!Util.isEmpty(profileChangeDetails.learnedProfileName.username)) {
           previouslyKnownAs = profileChangeDetails.learnedProfileName.username;
-        } else if (!Util.isEmpty(profileChangeDetails.learnedProfileName.sharedName)) {
+        } else {
           previouslyKnownAs = profileChangeDetails.learnedProfileName.sharedName;
         }
 
@@ -615,7 +615,7 @@ public abstract class MessageRecord extends DisplayRecord {
 
     GroupChangeChatUpdate updates = getGroupChangeChatUpdate();
     if (updates != null) {
-      return updates.updates.stream().anyUpdate(update -> update.groupDescriptionUpdate != null);
+      return updates.updates.stream().anyMatch(update -> update.groupDescriptionUpdate != null);
     }
     return false;
   }
@@ -934,7 +934,7 @@ public abstract class MessageRecord extends DisplayRecord {
     if (isJumboji == null) {
       if (getBody().length() <= EmojiSource.getLatest().getMaxEmojiLength() * JumboEmoji.MAX_JUMBOJI_COUNT) {
         EmojiParser.CandidateList candidates = EmojiProvider.getCandidates(getDisplayBody(context));
-        isJumboji = candidates != null && candidates.allEmojis && candidates.size() <= JumboEmoji.MAX_JUMBOJI_COUNT;
+        isJumboji = candidates != null && candidates.allEmojis && candidates.size() <= JumboEmoji.MAX_JUMBOJI_COUNT && (candidates.hasJumboForAll() || JumboEmoji.canDownloadJumbo());
       } else {
         isJumboji = false;
       }
