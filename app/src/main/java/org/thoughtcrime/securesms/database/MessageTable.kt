@@ -1467,6 +1467,34 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     AppDependencies.databaseObserver.notifyConversationListeners(threadId)
   }
 
+  // AT: added
+  fun insertDeletionIndicator(
+    senderRecipientId: RecipientId,
+    threadId: Long,
+    body: String
+  ): Long {
+    val now = System.currentTimeMillis()
+    val messageId = writableDatabase
+      .insertInto(TABLE_NAME)
+      .values(
+        FROM_RECIPIENT_ID to senderRecipientId.serialize(),
+        FROM_DEVICE_ID to 1,
+        TO_RECIPIENT_ID to Recipient.self().id.serialize(),
+        DATE_RECEIVED to now,
+        DATE_SENT to now,
+        READ to 1,
+        NOTIFIED to 1,
+        TYPE to MessageTypes.DELETION_INDICATOR_TYPE,
+        THREAD_ID to threadId,
+        BODY to body
+      )
+      .run()
+
+    AppDependencies.databaseObserver.notifyConversationListeners(threadId)
+    return messageId
+  }
+  // AT: end added
+
   fun insertSmsExportMessage(recipientId: RecipientId, threadId: Long) {
     val updated = writableDatabase.withinTransaction { db ->
       if (messages.hasSmsExportMessage(threadId)) {
