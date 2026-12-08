@@ -296,6 +296,10 @@ public abstract class MessageRecord extends DisplayRecord {
     } else if (isSmsExportType()) {
       int messageResource = R.string.MessageRecord__you_can_no_longer_send_sms_messages_in_signal;
       return fromRecipient(getFromRecipient(), r -> context.getString(messageResource, r.getDisplayName(context)), Glyph.INFO);
+    // AT: added
+    } else if (isDeletionIndicator()) {
+      return staticUpdateDescription(getBody(), Glyph.INFO);
+    // AT: end added
     } else if (isPaymentsRequestToActivate()) {
       return isOutgoing() ? fromRecipient(getToRecipient(), r -> context.getString(R.string.MessageRecord_you_sent_request, r.getShortDisplayName(context)), Glyph.ACTIVATE_PAYMENTS)
                           : fromRecipient(getFromRecipient(), r -> context.getString(R.string.MessageRecord_wants_you_to_activate_payments, r.getShortDisplayName(context)), Glyph.ACTIVATE_PAYMENTS);
@@ -555,7 +559,7 @@ public abstract class MessageRecord extends DisplayRecord {
           previouslyKnownAs = SignalE164Util.prettyPrint(profileChangeDetails.learnedProfileName.e164);
         } else if (!Util.isEmpty(profileChangeDetails.learnedProfileName.username)) {
           previouslyKnownAs = profileChangeDetails.learnedProfileName.username;
-        } else {
+        } else if (!Util.isEmpty(profileChangeDetails.learnedProfileName.sharedName)) {
           previouslyKnownAs = profileChangeDetails.learnedProfileName.sharedName;
         }
 
@@ -611,9 +615,8 @@ public abstract class MessageRecord extends DisplayRecord {
 
     GroupChangeChatUpdate updates = getGroupChangeChatUpdate();
     if (updates != null) {
-      return updates.updates.stream().anyMatch(update -> update.groupDescriptionUpdate != null);
+      return updates.updates.stream().anyUpdate(update -> update.groupDescriptionUpdate != null);
     }
-
     return false;
   }
 
@@ -655,12 +658,19 @@ public abstract class MessageRecord extends DisplayRecord {
   }
 
   public boolean isCollapsedGroupV2JoinUpdate(@Nullable ServiceId serviceId) {
+    if (serviceId == null) {
+      return false;
+    }
+
     DecryptedGroupV2Context decryptedGroupV2Context = getDecryptedGroupV2Context();
+
     if (decryptedGroupV2Context != null && decryptedGroupV2Context.change != null) {
-      DecryptedGroupChange change = decryptedGroupV2Context.change;
+      DecryptedGroupChange change              = decryptedGroupV2Context.change;
+      ByteString           serviceIdByteString = serviceId.toByteString();
+
       return change.newRequestingMembers.size() > 0 &&
              change.deleteRequestingMembers.size() > 0 &&
-             (serviceId == null || change.editorServiceIdBytes.equals(serviceId.toByteString()));
+             (serviceId == null || change.editorServiceIdBytes.equals(serviceIdByteString));
     }
     return false;
   }
@@ -748,6 +758,12 @@ public abstract class MessageRecord extends DisplayRecord {
     return MessageTypes.isSmsExport(type);
   }
 
+  // AT: added
+  public boolean isDeletionIndicator() {
+    return MessageTypes.isDeletionIndicator(type);
+  }
+  // AT: end added
+
   public boolean isGroupV1MigrationEvent() {
     return MessageTypes.isGroupV1MigrationEvent(type);
   }
@@ -766,7 +782,9 @@ public abstract class MessageRecord extends DisplayRecord {
            isProfileChange() || isGroupV1MigrationEvent() || isChatSessionRefresh() || isBadDecryptType() ||
            isChangeNumber() || isReleaseChannelDonationRequest() || isThreadMergeEventType() || isSmsExportType() || isSessionSwitchoverEventType() ||
            isPaymentsRequestToActivate() || isPaymentsActivated() || isReportedSpam() || isMessageRequestAccepted() ||
-           isBlocked() || isUnblocked() || isUnsupported() || isPollTerminate() || isPinnedMessageUpdate();
+           isBlocked() || isUnblocked() || isUnsupported() || isPollTerminate() || isPinnedMessageUpdate() ||
+           // AT: added
+           isDeletionIndicator();
   }
 
   public boolean isMediaPending() {
@@ -916,7 +934,7 @@ public abstract class MessageRecord extends DisplayRecord {
     if (isJumboji == null) {
       if (getBody().length() <= EmojiSource.getLatest().getMaxEmojiLength() * JumboEmoji.MAX_JUMBOJI_COUNT) {
         EmojiParser.CandidateList candidates = EmojiProvider.getCandidates(getDisplayBody(context));
-        isJumboji = candidates != null && candidates.allEmojis && candidates.size() <= JumboEmoji.MAX_JUMBOJI_COUNT && (candidates.hasJumboForAll() || JumboEmoji.canDownloadJumbo());
+        isJumboji = candidates != null && candidates.allEmojis && candidates.size() <= JumboEmoji.MAX_JUMBOJI_COUNT;
       } else {
         isJumboji = false;
       }
