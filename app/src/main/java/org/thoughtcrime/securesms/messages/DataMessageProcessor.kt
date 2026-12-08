@@ -585,7 +585,33 @@ object DataMessageProcessor {
     val targetMessage: MessageRecord? = SignalDatabase.messages.getMessageFor(targetSentTimestamp, senderRecipientId)
 
     return if (targetMessage != null && MessageConstraintsUtil.isValidRemoteDeleteReceive(targetMessage, senderRecipientId, envelope.serverTimestamp!!)) {
-      if (SignalStore.settings.isIgnoreRemoteDelete && senderRecipientId != Recipient.self().id) return null
+      if (SignalStore.settings.isIgnoreRemoteDelete && senderRecipientId != Recipient.self().id) {
+        // AT: added
+        if (SignalStore.settings.isShowDeletionIndicators) {
+          val mms = targetMessage as? MmsMessageRecord
+          val attachments = mms?.slideDeck?.asAttachments().orEmpty()
+          val targetDesc = if (attachments.isEmpty()) {
+            targetMessage.body?.take(40)?.let { if (targetMessage.body!!.length > 40) "$it…" else it } ?: "a message"
+          } else if (attachments.size > 4) {
+            "${attachments.size} attachments"
+          } else {
+            attachments.joinToString(", ") { att ->
+              when {
+                att.contentType?.startsWith("image") == true -> "a photo"
+                att.contentType?.startsWith("video") == true -> "a video"
+                att.contentType?.startsWith("audio") == true -> "an audio file"
+                else -> "a file"
+              }
+            }
+          }
+          val sender = Recipient.resolved(senderRecipientId)
+          val senderName = sender.getDisplayName(context)
+          val body = "$senderName tried to delete $targetDesc from your device"
+          SignalDatabase.messages.insertDeletionIndicator(senderRecipientId, targetMessage.threadId, body)
+        }
+        // AT: end added
+        return null
+      }
 
       SignalDatabase.messages.markAsRemoteDelete(targetMessage, senderRecipientId)
       if (targetMessage.isStory()) {
@@ -1359,7 +1385,6 @@ object DataMessageProcessor {
   }
 
   fun handleAdminRemoteDelete(context: Context, envelope: Envelope, message: DataMessage, senderRecipient: Recipient, threadRecipient: Recipient, earlyMessageCacheEntry: EarlyMessageCacheEntry?, batchCache: BatchCache): MessageId? {
-    if (SignalStore.settings.isIgnoreRemoteDelete) return null
 
     val delete = message.adminDelete!!
 
@@ -1401,6 +1426,32 @@ object DataMessageProcessor {
     }
 
     return if (MessageConstraintsUtil.isValidAdminDeleteReceive(targetMessage, senderRecipient, envelope.serverTimestamp!!, groupRecord)) {
+      // AT: added
+      if (SignalStore.settings.isIgnoreRemoteDelete) {
+        if (SignalStore.settings.isShowDeletionIndicators) {
+          val mms = targetMessage as? MmsMessageRecord
+          val attachments = mms?.slideDeck?.asAttachments().orEmpty()
+          val targetDesc = if (attachments.isEmpty()) {
+            targetMessage.body?.take(40)?.let { if (targetMessage.body!!.length > 40) "$it…" else it } ?: "a message"
+          } else if (attachments.size > 4) {
+            "${attachments.size} attachments"
+          } else {
+            attachments.joinToString(", ") { att ->
+              when {
+                att.contentType?.startsWith("image") == true -> "a photo"
+                att.contentType?.startsWith("video") == true -> "a video"
+                att.contentType?.startsWith("audio") == true -> "an audio file"
+                else -> "a file"
+              }
+            }
+          }
+          val senderName = senderRecipient.getDisplayName(context)
+          val body = "$senderName (admin) tried to delete $targetDesc from your device"
+          SignalDatabase.messages.insertDeletionIndicator(senderRecipient.id, targetMessage.threadId, body)
+        }
+        return null
+      }
+      // AT: end added
       SignalDatabase.messages.markAsRemoteDelete(targetMessage, senderRecipient.id)
       AppDependencies.messageNotifier.updateNotification(context, ConversationId.fromMessageRecord(targetMessage))
       MessageId(targetMessage.id)
