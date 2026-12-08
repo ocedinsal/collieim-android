@@ -51,6 +51,9 @@ public interface MessageTypes {
   long THREAD_MERGE_TYPE                     = 16;
   long SMS_EXPORT_TYPE                       = 17;
   long SESSION_SWITCHOVER_TYPE               = 18;
+  // AT: added
+  long DELETION_INDICATOR_TYPE               = 19;
+  // AT: end added
 
   long BASE_INBOX_TYPE                    = 20;
   long BASE_OUTBOX_TYPE                   = 21;
@@ -376,6 +379,12 @@ public interface MessageTypes {
   static boolean isSmsExport(long type) {
     return type == SMS_EXPORT_TYPE;
   }
+
+  // AT: added
+  static boolean isDeletionIndicator(long type) {
+    return type == DELETION_INDICATOR_TYPE;
+  }
+  // AT: end added
 
   static boolean isGroupV2LeaveOnly(long type) {
     return (type & GROUP_V2_LEAVE_BITS) == GROUP_V2_LEAVE_BITS;
