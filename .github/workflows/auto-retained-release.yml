@@ -1,4 +1,4 @@
-name: Auto Retained Release
+names: Auto Retained Release
 
 on:
   schedule:
