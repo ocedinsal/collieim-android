@@ -56,6 +56,8 @@ sealed interface ChatsSettingsEvents {
 
   data class DeleteMediaOnlyChanged(val enabled: Boolean) : ChatsSettingsEvents
 
+  data class ShowDeletionIndicatorsChanged(val enabled: Boolean) : ChatsSettingsEvents
+
   /**
    * User got past their screen lock after asking to export their chat history.
    */
