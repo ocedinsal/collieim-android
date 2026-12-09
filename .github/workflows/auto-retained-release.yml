@@ -192,11 +192,13 @@ jobs:
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isKeepExpiringMessages"
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isIgnoreRemoteDelete"
           check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isDeleteMediaOnly"
+          check_file "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt" "isShowDeletionIndicators"
 
           # DataMessageProcessor.kt — core retention logic
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isIgnoreRemoteDelete"
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isKeepExpiringMessages"
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isKeepViewOnceMessages"
+          check_file "app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt" "isShowDeletionIndicators"
 
           # SyncMessageProcessor.kt — view-once sync logic
           check_file "app/src/main/java/org/thoughtcrime/securesms/messages/SyncMessageProcessor.kt" "isKeepViewOnceMessages"
@@ -231,7 +233,7 @@ jobs:
             exit 1
           fi
 
-          echo "✓ All retention identifiers verified in source (11 files checked)."
+          echo "✓ All retention identifiers verified in source (13 files checked)."
 
       - name: Set up JDK 21
         if: steps.already.outputs.built == 'no'
