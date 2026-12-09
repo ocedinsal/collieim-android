@@ -53,7 +53,8 @@ class ChatsSettingsViewModel(
       keepExpiringMessages = ChatsSettingsRepository.isKeepExpiringMessages(),
       keepViewOnceMessages = ChatsSettingsRepository.isKeepViewOnceMessages(),
       ignoreRemoteDelete = ChatsSettingsRepository.isIgnoreRemoteDelete(),
-      deleteMediaOnly = ChatsSettingsRepository.isDeleteMediaOnly()
+      deleteMediaOnly = ChatsSettingsRepository.isDeleteMediaOnly(),
+      showDeletionIndicators = ChatsSettingsRepository.isShowDeletionIndicators()
     )
   )
 
@@ -87,6 +88,7 @@ class ChatsSettingsViewModel(
       is ChatsSettingsEvents.KeepViewOnceMessagesChanged -> setKeepViewOnceMessages(event.enabled)
       is ChatsSettingsEvents.IgnoreRemoteDeleteChanged -> setIgnoreRemoteDelete(event.enabled)
       is ChatsSettingsEvents.DeleteMediaOnlyChanged -> setDeleteMediaOnly(event.enabled)
+      is ChatsSettingsEvents.ShowDeletionIndicatorsChanged -> setShowDeletionIndicators(event.enabled)
       ChatsSettingsEvents.ChatFoldersClicked -> parentEventEmitter.navigateTo(AppSettingsRoute.ChatFoldersRoute.ChatFolders)
     }
   }
@@ -172,6 +174,10 @@ class ChatsSettingsViewModel(
     _state.update { it.copy(deleteMediaOnly = enabled) }
     ChatsSettingsRepository.setDeleteMediaOnly(enabled)
   }
-  // AT: end added
 
+  fun setShowDeletionIndicators(enabled: Boolean) {
+    _state.update { it.copy(showDeletionIndicators = enabled) }
+    ChatsSettingsRepository.setShowDeletionIndicators(enabled)
+  }
+  // AT: end added
 }
