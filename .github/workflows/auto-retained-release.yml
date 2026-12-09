@@ -235,7 +235,7 @@ jobs:
             exit 1
           fi
 
-          echo "✓ All retention identifiers verified in source (13 files checked)."
+          echo "✓ All retention identifiers verified in source (15 files checked)."
 
       - name: Set up JDK 21
         if: steps.already.outputs.built == 'no'
