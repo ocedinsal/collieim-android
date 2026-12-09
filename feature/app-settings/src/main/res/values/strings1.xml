@@ -11,5 +11,5 @@
   <string name="ChatsSettingsFragment__delete_media_only">Delete media only</string>
   <string name="ChatsSettingsFragment__delete_media_only_summary">Keep the message when you delete its last media attachment; that removal stays on this device. Kept message text may appear in backups and exports, including on another device after restore. Turning this off does not delete messages or media already kept.</string>
   <string name="ChatsSettingsFragment__show_deletion_indicators">Show deletion indicators</string>
-  <string name="ChatsSettingsFragment__show_deletion_indicators_summary">Show a message when someone tries to delete a message or media from this device. Only active when "Ignore remote delete" is enabled.</string>
+  <string name="ChatsSettingsFragment__show_deletion_indicators_summary">Show a message when someone tries to delete a message or media from this device. Only active when \"Ignore remote delete\" is enabled.</string>
 </resources>
