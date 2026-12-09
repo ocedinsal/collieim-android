@@ -208,6 +208,8 @@ jobs:
 
           # MessageTable.kt — deleteAttachmentsOnly method
           check_file "app/src/main/java/org/thoughtcrime/securesms/database/MessageTable.kt" "deleteAttachmentsOnly"
+          check_file "app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java" "DELETION_INDICATOR_TYPE"
+          check_file "app/src/main/java/org/thoughtcrime/securesms/database/model/MessageRecord.java" "isDeletionIndicator"
 
           # ChatsSettingsRepository.kt — UI accessors
           check_file "app/src/main/java/org/thoughtcrime/securesms/components/settings/app/chats/ChatsSettingsRepository.kt" "isKeepViewOnceMessages"
