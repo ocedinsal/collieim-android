@@ -10,6 +10,7 @@ SETTINGS_PROPS = [
     ("KEEP_EXPIRING_MESSAGES", "settings.keepExpiringMessages", "isKeepExpiringMessages", "true"),
     ("IGNORE_REMOTE_DELETE", "settings.ignoreRemoteDelete", "isIgnoreRemoteDelete", "true"),
     ("DELETE_MEDIA_ONLY", "settings.deleteMediaOnly", "isDeleteMediaOnly", "false"),
+    ("SHOW_DELETION_INDICATORS", "settings.showDeletionIndicators", "isShowDeletionIndicators", "false"),
 ]
 
 # Pre-built lookup: var_name -> const_name
@@ -23,7 +24,8 @@ STATE_FIELDS = [
     "  val keepExpiringMessages: Boolean = false,\n",
     "  val keepViewOnceMessages: Boolean = false,\n",
     "  val ignoreRemoteDelete: Boolean = false,\n",
-    "  val deleteMediaOnly: Boolean = false\n",
+    "  val deleteMediaOnly: Boolean = false,\n",
+    "  val showDeletionIndicators: Boolean = false\n",
 ]
 
 
