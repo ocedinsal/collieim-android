@@ -107,6 +107,12 @@ object ChatsSettingsRepository {
   fun setDeleteMediaOnly(enabled: Boolean) {
     SignalStore.settings.isDeleteMediaOnly = enabled
   }
+
+  fun isShowDeletionIndicators(): Boolean = SignalStore.settings.isShowDeletionIndicators
+
+  fun setShowDeletionIndicators(enabled: Boolean) {
+    SignalStore.settings.isShowDeletionIndicators = enabled
+  }
   // AT: end added
 
   private fun syncLinkPreviewsState() {
