@@ -1108,7 +1108,7 @@ index 0000000000000000000000000000000000000000..7d6940c5b517fb3985ce02d82e508397
 +  <string name="ChatsSettingsFragment__delete_media_only">Delete media only</string>
 +  <string name="ChatsSettingsFragment__delete_media_only_summary">Keep the message when you delete its last media attachment; that removal stays on this device. Kept message text may appear in backups and exports, including on another device after restore. Turning this off does not delete messages or media already kept.</string>
 +  <string name="ChatsSettingsFragment__show_deletion_indicators">Show deletion indicators</string>
-+  <string name="ChatsSettingsFragment__show_deletion_indicators_summary">Show a message when someone tries to delete a message or media from this device. Only active when "Ignore remote delete" is enabled.</string>
++  <string name="ChatsSettingsFragment__show_deletion_indicators_summary">Show a message when someone tries to delete a message or media from this device. Only active when \"Ignore remote delete\" is enabled.</string>
 +</resources>
 diff --git a/feature/app-settings/src/test/java/org/signal/appsettings/chats/ChatsSettingsScreenTest.kt b/feature/app-settings/src/test/java/org/signal/appsettings/chats/ChatsSettingsScreenTest.kt
 index 0f2cf461dc7b6e84ce9b85ce34dfdcbbb39899b8..92cf4e18baa6309740f07e1029c91b8f329daa3a 100644
