@@ -263,6 +263,16 @@ fun ChatsSettingsScreen(
         )
       }
 
+      item {
+        Rows.ToggleRow(
+          text = stringResource(R.string.ChatsSettingsFragment__show_deletion_indicators),
+          label = stringResource(R.string.ChatsSettingsFragment__show_deletion_indicators_summary),
+          checked = state.showDeletionIndicators,
+          enabled = state.ignoreRemoteDelete,
+          onCheckChanged = { onEvent(ChatsSettingsEvents.ShowDeletionIndicatorsChanged(it)) }
+        )
+      }
+
     }
   }
 
@@ -300,5 +310,6 @@ internal val chatsSettingsPreviewState = ChatsSettingsState(
   keepExpiringMessages = false,
   keepViewOnceMessages = false,
   ignoreRemoteDelete = false,
-  deleteMediaOnly = false
+  deleteMediaOnly = false,
+  showDeletionIndicators = false
 )
