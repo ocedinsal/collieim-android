@@ -6,9 +6,9 @@ from pathlib import Path
 SETTINGS_FILE = "app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt"
 
 SETTINGS_PROPS = [
-    ("KEEP_VIEW_ONCE_MESSAGES", "settings.keepViewOnceMessages", "isKeepViewOnceMessages", "true"),
-    ("KEEP_EXPIRING_MESSAGES", "settings.keepExpiringMessages", "isKeepExpiringMessages", "true"),
-    ("IGNORE_REMOTE_DELETE", "settings.ignoreRemoteDelete", "isIgnoreRemoteDelete", "true"),
+    ("KEEP_VIEW_ONCE_MESSAGES", "settings.keepViewOnceMessages", "isKeepViewOnceMessages", "false"),
+    ("KEEP_EXPIRING_MESSAGES", "settings.keepExpiringMessages", "isKeepExpiringMessages", "false"),
+    ("IGNORE_REMOTE_DELETE", "settings.ignoreRemoteDelete", "isIgnoreRemoteDelete", "false"),
     ("DELETE_MEDIA_ONLY", "settings.deleteMediaOnly", "isDeleteMediaOnly", "false"),
     ("SHOW_DELETION_INDICATORS", "settings.showDeletionIndicators", "isShowDeletionIndicators", "false"),
 ]
