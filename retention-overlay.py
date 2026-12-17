@@ -52,13 +52,13 @@ def inject_settings():
             print("::error:: Could not find anchor in SettingsValues.kt")
             sys.exit(1)
         for const_name, const_value, _, _ in reversed(SETTINGS_PROPS):
-            if const_name not in content:
+            if f"const val {const_name}" not in content:
                 line = f'    private const val {const_name} = "{const_value}"\n'
                 content = content.replace(anchor, line + "    " + anchor, 1)
                 modified = True
     else:
         for const_name, const_value, _, _ in SETTINGS_PROPS:
-            if const_name not in content:
+            if f"const val {const_name}" not in content:
                 line = f'\n    private const val {const_name} = "{const_value}"'
                 content = content.replace(anchor, anchor + line, 1)
                 modified = True
