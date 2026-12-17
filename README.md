@@ -55,7 +55,7 @@ The releases retain Signal's messaging and calling features and Molly's addition
 - WebSocket and UnifiedPush notifications as alternatives to Google's push service.
 
 > [!CAUTION]
-> ***If you use Unifiedpush only do so with a server you entrust your entire account and all the metadata of your account.***
+> ***If you use Unifiedpush, only do so with a server you entrust your entire account and all the metadata of your account.***
 >
 ## Free and open source
 
