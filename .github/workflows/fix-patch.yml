@@ -15,27 +15,56 @@ jobs:
           ref: retention
           fetch-depth: 0
 
-      - name: Show broken lines
+      - name: Fix patch
         run: |
-          echo "Lines that are truly empty (should be 0 in valid patch):"
-          grep -nc '^$' retention.patch || echo "0"
-          echo "---"
-          sed -n '175,195p' retention.patch | cat -A | head -20
-
-      - name: Fix empty context lines
-        run: |
-          # In a valid unified diff, NO line is ever zero-length.
-          # Every line starts with space, +, -, @, d, i, n, e, or is
-          # part of diff --git / index / --- / +++ headers.
-          # Adding a space to truly-empty lines restores them as
-          # valid blank context lines.
+          # 1. Restore leading space on empty context lines
           sed -i '/^$/s/^/ /' retention.patch
+          # 2. Recount hunk headers to match actual body
+          python3 << 'EOF'
+import re
+
+with open('retention.patch', 'r') as f:
+    lines = f.readlines()
+
+result = []
+i = 0
+while i < len(lines):
+    line = lines[i].rstrip('\n')
+    m = re.match(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)', line)
+    if m:
+        old_count = 0
+        new_count = 0
+        j = i + 1
+        while j < len(lines):
+            l = lines[j].rstrip('\n')
+            if l.startswith('@@') or l.startswith('diff --git'):
+                break
+            if l.startswith('-'):
+                old_count += 1
+            elif l.startswith('+'):
+                new_count += 1
+            elif l.startswith(' ') or l == '':
+                old_count += 1
+                new_count += 1
+            elif l.startswith('\\'):
+                pass
+            else:
+                break
+            j += 1
+        suffix = m.group(5)
+        result.append(f'@@ -{m.group(1)},{old_count} +{m.group(3)},{new_count} @@{suffix}\n')
+        i = j
+    else:
+        result.append(lines[i])
+        i += 1
+
+with open('retention.patch', 'w') as f:
+    f.writelines(result)
+print("Done. Hunk headers recounted.")
+EOF
 
       - name: Verify
         run: |
-          echo "Remaining empty lines: $(grep -c '^$' retention.patch || echo 0)"
-          # Quick structural check (won't fully validate without
-          # target files, but catches gross errors):
           git apply --numstat retention.patch && echo "numstat OK"
 
       - name: Commit and push
@@ -44,5 +73,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add retention.patch
           git diff --cached --quiet && echo "No changes needed" && exit 0
-          git commit -m "Fix retention.patch: restore leading space on empty context lines"
+          git commit -m "Fix retention.patch: restore context spaces + correct hunk headers"
           git push
