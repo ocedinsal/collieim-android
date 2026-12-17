@@ -38,7 +38,7 @@ def inject_settings():
     content = path.read_text(encoding="utf-8")
 
     # Idempotency
-    if all(var in content for _, _, var, _ in SETTINGS_PROPS):
+    if all(const_name in content for const_name, _, _, _ in SETTINGS_PROPS):
         print("SettingsValues.kt: all retention properties already present. Skipping.")
         return
 
