@@ -51,6 +51,8 @@ jobs:
                       j += 1
                   suffix = m.group(5)
                   result.append(f'@@ -{m.group(1)},{old_count} +{m.group(3)},{new_count} @@{suffix}\n')
+                  for k in range(i + 1, j):
+                      result.append(lines[k])
                   i = j
               else:
                   result.append(lines[i])
