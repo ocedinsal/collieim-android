@@ -55,8 +55,8 @@ The releases retain Signal's messaging and calling features and Molly's addition
 - WebSocket and UnifiedPush notifications as alternatives to Google's push service.
 
 > [!CAUTION]
-> ***If you use Unifiedpush only do so with a server you entrust your entire account and all the metadata of your account.*** (I found, reported, and verified this new major security risk to the Mollysocket developer - more details will be disclosed at a later date.)
-
+> ***If you use Unifiedpush only do so with a server you entrust your entire account and all the metadata of your account.***
+>
 ## Free and open source
 
 Collie is free and open-source software. Optional FCM notifications use an open-source client and Google's FCM service; WebSocket and [UnifiedPush](https://unifiedpush.org/) are alternatives.
