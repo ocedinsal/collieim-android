@@ -51,14 +51,12 @@ def inject_settings():
         if anchor not in content:
             print("::error:: Could not find anchor in SettingsValues.kt")
             sys.exit(1)
-        # Insert before anchor (reverse order so final order matches SETTINGS_PROPS)
         for const_name, const_value, _, _ in reversed(SETTINGS_PROPS):
             if const_name not in content:
                 line = f'    private const val {const_name} = "{const_value}"\n'
                 content = content.replace(anchor, line + "    " + anchor, 1)
                 modified = True
     else:
-        # Insert after anchor (forward order)
         for const_name, const_value, _, _ in SETTINGS_PROPS:
             if const_name not in content:
                 line = f'\n    private const val {const_name} = "{const_value}"'
@@ -72,14 +70,12 @@ def inject_settings():
         if var_anchor not in content:
             print("::error:: Could not find var anchor in SettingsValues.kt")
             sys.exit(1)
-        # Insert before anchor (reverse order so final order matches SETTINGS_PROPS)
         for _, _, var_name, default in reversed(SETTINGS_PROPS):
             if var_name not in content:
                 line = f"  var {var_name}: Boolean by booleanValue({VAR_TO_CONST[var_name]}, {default})\n\n  "
                 content = content.replace(var_anchor, line + var_anchor, 1)
                 modified = True
     else:
-        # Insert after anchor (forward order)
         for _, _, var_name, default in SETTINGS_PROPS:
             if var_name not in content:
                 line = f"\n  var {var_name}: Boolean by booleanValue({VAR_TO_CONST[var_name]}, {default})"
@@ -130,10 +126,93 @@ def inject_state():
     print("ChatsSettingsState.kt: retention fields inserted.")
 
 
+def inject_dmp():
+    path = Path("app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt")
+    if not path.exists():
+        print(f"::warning:: {path} not found. Skipping.")
+        return
+    content = path.read_text(encoding="utf-8")
+    modified = False
+
+    anchor1 = "return if (targetMessage != null && MessageConstraintsUtil.isValidRemoteDeleteReceive(targetMessage, senderRecipientId, envelope.serverTimestamp!!)) {"
+    marker1 = "isIgnoreRemoteDelete && senderRecipientId != Recipient.self().id"
+    if anchor1 in content and marker1 not in content:
+        insert1 = """      if (SignalStore.settings.isIgnoreRemoteDelete && senderRecipientId != Recipient.self().id) {
+        if (SignalStore.settings.isShowDeletionIndicators) {
+          val attachments = SignalDatabase.attachments.getAttachmentsForMessage(targetMessage.id).filterNot { it.quote }
+          val targetDesc = if (attachments.isEmpty()) {
+            targetMessage.body?.let { body ->
+              val truncated = body.take(40).let { if (it.isNotEmpty() && it.last().isHighSurrogate()) it.dropLast(1) else it }
+              if (body.length > 40) "$truncated\u2026" else truncated
+            } ?: "a message"
+          } else if (attachments.size > 4) {
+            "${attachments.size} attachments"
+          } else {
+            attachments.joinToString(", ") { att ->
+              when {
+                att.contentType?.startsWith("image") == true -> "a photo"
+                att.contentType?.startsWith("video") == true -> "a video"
+                att.contentType?.startsWith("audio") == true -> "an audio file"
+                else -> "a file"
+              }
+            }
+          }
+          val sender = Recipient.resolved(senderRecipientId)
+          val senderName = sender.getDisplayName(context)
+          val body = "$senderName tried to delete $targetDesc from your device"
+          SignalDatabase.messages.insertDeletionIndicator(senderRecipientId, targetMessage.threadId, body)
+        }
+        return null
+      }
+"""
+        content = content.replace(anchor1, anchor1 + "\n" + insert1, 1)
+        modified = True
+
+    anchor2 = "return if (MessageConstraintsUtil.isValidAdminDeleteReceive(targetMessage, senderRecipient, envelope.serverTimestamp!!, groupRecord)) {"
+    marker2 = "(admin) tried to delete"
+    if anchor2 in content and marker2 not in content:
+        insert2 = """      if (SignalStore.settings.isIgnoreRemoteDelete) {
+        if (SignalStore.settings.isShowDeletionIndicators) {
+          val attachments = SignalDatabase.attachments.getAttachmentsForMessage(targetMessage.id).filterNot { it.quote }
+          val targetDesc = if (attachments.isEmpty()) {
+            targetMessage.body?.let { body ->
+              val truncated = body.take(40).let { if (it.isNotEmpty() && it.last().isHighSurrogate()) it.dropLast(1) else it }
+              if (body.length > 40) "$truncated\u2026" else truncated
+            } ?: "a message"
+          } else if (attachments.size > 4) {
+            "${attachments.size} attachments"
+          } else {
+            attachments.joinToString(", ") { att ->
+              when {
+                att.contentType?.startsWith("image") == true -> "a photo"
+                att.contentType?.startsWith("video") == true -> "a video"
+                att.contentType?.startsWith("audio") == true -> "an audio file"
+                else -> "a file"
+              }
+            }
+          }
+          val senderName = senderRecipient.getDisplayName(context)
+          val body = "$senderName (admin) tried to delete $targetDesc from your device"
+          SignalDatabase.messages.insertDeletionIndicator(senderRecipient.id, targetMessage.threadId, body)
+        }
+        return null
+      }
+"""
+        content = content.replace(anchor2, anchor2 + "\n" + insert2, 1)
+        modified = True
+
+    if modified:
+        path.write_text(content, encoding="utf-8")
+        print("DataMessageProcessor.kt: injected remote-delete retention logic.")
+    else:
+        print("DataMessageProcessor.kt: retention logic already present or anchors not found.")
+
+
 if __name__ == "__main__":
     try:
         inject_settings()
         inject_state()
+        inject_dmp()
     except Exception as e:
         print(f"::error:: Overlay script failed: {e}")
         sys.exit(1)
