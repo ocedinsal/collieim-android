@@ -5,7 +5,7 @@ index 311296cfef0e697984eb27dd939c3da64ab9d5ae..89a31461c29c2fa451c3ef6ec5436c0e
 @@ -83,6 +83,38 @@ object ChatsSettingsRepository {
      AppDependencies.jobManager.cancelAllInQueue(LocalBackupJob.PLAINTEXT_ARCHIVE_QUEUE)
    }
-
+ 
 +  // AT: added
 +  fun isKeepViewOnceMessages(): Boolean = SignalStore.settings.isKeepViewOnceMessages
 +
@@ -58,7 +58,7 @@ index 4a2a5b06da7683366a5418cb0be760d8efe2220d..cb06195b549b6f69d27b03042d318e33
 +      showDeletionIndicators = ChatsSettingsRepository.isShowDeletionIndicators()
      )
    )
-
+ 
 @@ -76,6 +83,12 @@ class ChatsSettingsViewModel(
        ChatsSettingsEvents.ExportCompletionConfirmed -> _state.update { it.copy(chatExportState = ChatExportState.None, includeMediaInExport = false) }
        is ChatsSettingsEvents.AutoplayStickersAndGifsChanged -> setAutoplayStickersAndGifsEnabled(event.enabled)
@@ -73,7 +73,7 @@ index 4a2a5b06da7683366a5418cb0be760d8efe2220d..cb06195b549b6f69d27b03042d318e33
      }
    }
 @@ -140,4 +153,32 @@ class ChatsSettingsViewModel(
-
+ 
      _state.update { it.copy(folderCount = count, localBackupsEnabled = backupsEnabled) }
    }
 +
@@ -112,7 +112,7 @@ index 81b49cbb62e230b5b1942d6b0ce459d6748285d2..14bbd45331b5e80d29679c9ee13bacc0
 @@ -1467,6 +1467,34 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
      AppDependencies.databaseObserver.notifyConversationListeners(threadId)
    }
-
+ 
 +  // AT: added
 +  fun insertDeletionIndicator(
 +    senderRecipientId: RecipientId,
@@ -163,16 +163,16 @@ index 81b49cbb62e230b5b1942d6b0ce459d6748285d2..14bbd45331b5e80d29679c9ee13bacc0
 +  }
 +
  }
-
+ 
  fun MessageRecord.withAttachments(): MessageRecord {
 diff --git a/app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java b/app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java
 index 1234567890abcdef1234567890abcdef12345678..89abcde1234567890abcdef1234567890abcdef12 100644
 --- a/app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java
 +++ b/app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java
-@@ -33,6 +33,9 @@ public interface MessageTypes {
+@@ -33,6 +33,10 @@ public interface MessageTypes {
    long SMS_EXPORT_TYPE                       = 17;
    long SESSION_SWITCHOVER_TYPE               = 18;
-
+ 
 +  // AT: added
 +  long DELETION_INDICATOR_TYPE               = 19;
 +  // AT: end added
@@ -180,10 +180,10 @@ index 1234567890abcdef1234567890abcdef12345678..89abcde1234567890abcdef123456789
    long BASE_INBOX_TYPE                    = 20;
    long BASE_OUTBOX_TYPE                   = 21;
    long BASE_SENDING_TYPE                  = 22;
-@@ -148,6 +151,11 @@ public interface MessageTypes {
+@@ -148,6 +151,12 @@ public interface MessageTypes {
      return type == SMS_EXPORT_TYPE;
    }
-
+ 
 +  // AT: added
 +  static boolean isDeletionIndicator(long type) {
 +    return type == DELETION_INDICATOR_TYPE;
@@ -208,10 +208,10 @@ index 234567890abcdef1234567890abcdef123456789..90abcdef1234567890abcdef12345678
      } else if (isPaymentsRequestToActivate()) {
        return isOutgoing() ? fromRecipient(getToRecipient(), r -> context.getString(R.string.MessageRecord_you_sent_request, r.getShortDisplayName(context)), Glyph.ACTIVATE_PAYMENTS)
                            : fromRecipient(getFromRecipient(), r -> context.getString(R.string.MessageRecord_wants_you_to_activate_payments, r.getShortDisplayName(context)), Glyph.ACTIVATE_PAYMENTS);
-@@ -748,6 +752,11 @@ public boolean isSmsExportType() {
+@@ -748,6 +752,12 @@ public boolean isSmsExportType() {
      return MessageTypes.isSmsExport(type);
    }
-
+ 
 +  // AT: added
 +  public boolean isDeletionIndicator() {
 +    return MessageTypes.isDeletionIndicator(type);
@@ -230,14 +230,14 @@ index 234567890abcdef1234567890abcdef123456789..90abcdef1234567890abcdef12345678
 +           // AT: added
 +           isDeletionIndicator();
    }
-
+ 
    public boolean isMediaPending() {
 diff --git a/app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt b/app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt
 index 2064570834130e92458fcda7a95352f2b35e44e2..f7c33195f49f3943a4e88cf5ae7a0c6ecb4e69f7 100644
 --- a/app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt
 +++ b/app/src/main/java/org/thoughtcrime/securesms/keyvalue/SettingsValues.kt
 @@ -113,6 +113,14 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
-
+ 
      const val BACKUP_DEFAULT_HOUR = 2
      const val BACKUP_DEFAULT_MINUTE = 0
 +
@@ -249,7 +249,7 @@ index 2064570834130e92458fcda7a95352f2b35e44e2..f7c33195f49f3943a4e88cf5ae7a0c6e
 +    const val SHOW_DELETION_INDICATORS = "settings.show.deletion.indicators"
 +    // AT: end added ---
    }
-
+ 
    private val configurationSettingChanged = SingleLiveEvent<String>()
 @@ -150,6 +158,11 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
      MESSAGE_FONT_SIZE,
@@ -264,9 +264,9 @@ index 2064570834130e92458fcda7a95352f2b35e44e2..f7c33195f49f3943a4e88cf5ae7a0c6e
      MESSAGE_NOTIFICATIONS_ENABLED,
      MESSAGE_NOTIFICATION_SOUND,
 @@ -299,6 +312,20 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
-
+ 
    var isBackupEnabled: Boolean by booleanValue(BACKUPS_ENABLED, false)
-
+ 
 +  // AT: added ------
 +
 +  var isKeepExpiringMessages: Boolean by booleanValue(KEEP_EXPIRING_MESSAGES, false)
@@ -283,7 +283,7 @@ index 2064570834130e92458fcda7a95352f2b35e44e2..f7c33195f49f3943a4e88cf5ae7a0c6e
 +
    val backupHour: Int
      get() = getInteger(BACKUPS_SCHEDULE_HOUR, BACKUP_DEFAULT_HOUR)
-
+ 
 diff --git a/app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt b/app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt
 index 982b0b632622998d640a9701fa938ebdbd770496..4685a3956c36b6bac04af1616fc3e5edfd631274 100644
 --- a/app/src/main/java/org/thoughtcrime/securesms/messages/DataMessageProcessor.kt
@@ -297,9 +297,9 @@ index 982b0b632622998d640a9701fa938ebdbd770496..4685a3956c36b6bac04af1616fc3e5ed
          isUnidentified = metadata.sealedSender,
          body = emoji,
          groupId = groupId,
-@@ -585,6 +585,34 @@ object DataMessageProcessor {
+@@ -585,9 +585,36 @@ object DataMessageProcessor {
      val targetMessage: MessageRecord? = SignalDatabase.messages.getMessageFor(targetSentTimestamp, senderRecipientId)
-
+ 
      return if (targetMessage != null && MessageConstraintsUtil.isValidRemoteDeleteReceive(targetMessage, senderRecipientId, envelope.serverTimestamp!!)) {
 +      if (SignalStore.settings.isIgnoreRemoteDelete && senderRecipientId != Recipient.self().id) {
 +        // AT: added
@@ -354,10 +354,10 @@ index 982b0b632622998d640a9701fa938ebdbd770496..4685a3956c36b6bac04af1616fc3e5ed
          groupId = groupId,
 @@ -830,6 +858,7 @@ object DataMessageProcessor {
      notifyTypingStoppedFromIncomingMessage(senderRecipient, threadRecipient.id, metadata.sourceDeviceId)
-
+ 
      val insertResult: InsertResult?
 +    val viewOnce = !SignalStore.settings.isKeepViewOnceMessages && message.isViewOnce == true
-
+ 
      SignalDatabase.messages.beginTransaction()
      try {
 @@ -850,8 +879,8 @@ object DataMessageProcessor {
@@ -374,7 +374,7 @@ index 982b0b632622998d640a9701fa938ebdbd770496..4685a3956c36b6bac04af1616fc3e5ed
 @@ -905,7 +934,7 @@ object DataMessageProcessor {
          AppDependencies.messageNotifier.updateNotification(context, ConversationId.forConversation(insertResult.threadId))
          TrimThreadJob.enqueueAsync(insertResult.threadId)
-
+ 
 -        if (message.isViewOnce == true) {
 +        if (viewOnce) {
            AppDependencies.viewOnceMessageManager.scheduleIfNecessary()
@@ -416,9 +416,9 @@ index 982b0b632622998d640a9701fa938ebdbd770496..4685a3956c36b6bac04af1616fc3e5ed
        groupId = groupId,
        isUnidentified = metadata.sealedSender,
        serverGuid = UuidUtil.getStringUUID(envelope.serverGuid, envelope.serverGuidBinary),
-@@ -1401,6 +1430,32 @@ object DataMessageProcessor {
+@@ -1401,9 +1430,34 @@ object DataMessageProcessor {
      }
-
+ 
      return if (MessageConstraintsUtil.isValidAdminDeleteReceive(targetMessage, senderRecipient, envelope.serverTimestamp!!, groupRecord)) {
 +      // AT: added
 +      if (SignalStore.settings.isIgnoreRemoteDelete) {
@@ -479,9 +479,9 @@ index ebeb51407357ba7ff28b88b1743e33889644c286..22d76f4720f4c4d5a8ed5f67ba48ede0
 +    val viewOnce = !SignalStore.settings.isKeepViewOnceMessages && dataMessage.isViewOnce == true
      val bodyRanges: BodyRangeList? = dataMessage.bodyRanges.toBodyRangeList()
      val syncAttachments: List<Attachment> = listOfNotNull(sticker) + if (viewOnce) listOf<Attachment>(TombstoneAttachment.forNonQuote(MediaUtil.VIEW_ONCE)) else dataMessage.attachments.toPointersWithinLimit()
-
+ 
 @@ -1090,7 +1092,7 @@ object SyncMessageProcessor {
-
+ 
      if (record != null) {
        if (record.isViewOnce) {
 -        SignalDatabase.attachments.deleteAttachmentFilesForViewOnceMessage(record.id)
@@ -498,7 +498,7 @@ index 8812a4389c469a914d3a84f21f499ec22735a7b3..5617f1d4b18386a008bf33d665020fa1
      val mmsId = attachment.mmsId
      val attachmentCount = attachments.getAttachmentsForMessage(mmsId).size
 +    var deletedMessageRecord: MessageRecord? = null // JW
-
+ 
      if (attachmentCount <= 1) {
 -      val deletedMessageRecord = messages.getMessageRecordOrNull(mmsId)
 -      messages.deleteMessage(mmsId)
@@ -518,16 +518,16 @@ index 8812a4389c469a914d3a84f21f499ec22735a7b3..5617f1d4b18386a008bf33d665020fa1
 +      attachments.deleteAttachment(attachmentId)
 +      enqueueAttachmentDelete(messages.getMessageRecordOrNull(mmsId), attachment)
      }
-
+ 
 -    attachments.deleteAttachment(attachmentId)
 -    enqueueAttachmentDelete(messages.getMessageRecordOrNull(mmsId), attachment)
 -    return null
 +    return deletedMessageRecord
    }
-
+ 
    /**
 @@ -128,11 +138,16 @@ object AttachmentUtil {
-
+ 
          // If it's the only attachment, just delete the message
          if (attachmentCount <= 1) {
 -          val deletedMessageRecord = messages.getMessageRecordOrNull(mmsId)
@@ -936,13 +936,13 @@ index b6502cb36447ebaf7563d364052b23e0dc13e79d..c63641dffd9e26d2b9c4bffb1316acb6
      every { SignalStore.settings.roamingMediaDownloadAllowed } returns emptySet()
      every { SignalStore.settings.mobileMediaDownloadAllowed } returns emptySet()
 +    every { SignalStore.settings.isDeleteMediaOnly } returns false
-
+ 
      every { messageTable.getMessageRecord(any()) } returns messageRecord
      every { messageRecord.fromRecipient } returns fromRecipient
 @@ -402,6 +403,21 @@ class AttachmentUtilTest {
      verify(exactly = 0) { attachmentTable.deleteAttachment(any()) }
    }
-
+ 
 +  @Test
 +  fun `media-only deletion keeps the message and does not sync deletion of the last attachment`() {
 +    val attachment = attachment()
@@ -962,21 +962,21 @@ index b6502cb36447ebaf7563d364052b23e0dc13e79d..c63641dffd9e26d2b9c4bffb1316acb6
    fun `deleteAttachment with multiple attachments deletes only the attachment and returns null`() {
      val attachment = attachment()
 @@ -412,6 +428,7 @@ class AttachmentUtilTest {
-
+ 
      assertTrue(result == null)
      verify { attachmentTable.deleteAttachment(AttachmentId(1L)) }
 +    verify { MultiDeviceDeleteSyncJob.enqueueAttachmentDelete(messageRecord, attachment) }
      verify(exactly = 0) { messageTable.deleteMessage(any()) }
    }
-
+ 
 diff --git a/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsEvents.kt b/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsEvents.kt
 index e63fd059952be59757cdaa8df3255d1c615b16b6..9cadccbeb2d750542019e723e08885fb0183fca9 100644
 --- a/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsEvents.kt
 +++ b/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsEvents.kt
 @@ -48,6 +48,16 @@ sealed interface ChatsSettingsEvents {
-
+ 
    data class EnterKeySendsChanged(val enabled: Boolean) : ChatsSettingsEvents
-
+ 
 +  data class KeepExpiringMessagesChanged(val enabled: Boolean) : ChatsSettingsEvents
 +
 +  data class KeepViewOnceMessagesChanged(val enabled: Boolean) : ChatsSettingsEvents
@@ -994,7 +994,7 @@ diff --git a/feature/app-settings/src/main/java/org/signal/appsettings/chats/Cha
 index 698c9410222041270838c485835172295545a301..953026b85095d0c022ce970fdd7ac7a431948072 100644
 --- a/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsScreen.kt
 +++ b/feature/app-settings/src/main/java/org/signal/appsettings/chats/ChatsSettingsScreen.kt
-@@ -217,6 +217,60 @@ fun ChatsSettingsScreen(
+@@ -217,6 +217,62 @@ fun ChatsSettingsScreen(
            }
          }
        }
@@ -1056,7 +1056,7 @@ index 698c9410222041270838c485835172295545a301..953026b85095d0c022ce970fdd7ac7a4
 +
      }
    }
-
+ 
 @@ -249,5 +303,11 @@ internal val chatsSettingsPreviewState = ChatsSettingsState(
    userUnregistered = false,
    clientDeprecated = false,
@@ -1123,9 +1123,9 @@ index 0f2cf461dc7b6e84ce9b85ce34dfdcbbb39899b8..92cf4e18baa6309740f07e1029c91b8f
  import androidx.compose.ui.test.junit4.createComposeRule
  import androidx.compose.ui.test.onNodeWithContentDescription
 @@ -49,6 +50,39 @@ class ChatsSettingsScreenTest {
-
+ 
    private val events = mutableListOf<ChatsSettingsEvents>()
-
+ 
 +  @Test
 +  fun retentionControlsStartOffAndDispatchTheirToggleEvents() {
 +    setContent(createState())
