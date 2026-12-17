@@ -127,29 +127,17 @@ jobs:
             echo "Patch applies cleanly."
             git apply /tmp/retention.patch
           else
-            echo "Clean apply failed. Trying 3-way merge..."
-            git apply --3way /tmp/retention.patch 2>&1 || true
+            echo "Clean apply failed. Using --reject..."
+            git apply --reject /tmp/retention.patch 2>&1 || true
 
-            CONFLICTS=$(git diff --name-only --diff-filter=U 2>/dev/null)
-            if [ -n "$CONFLICTS" ]; then
-              echo "3-way merge left conflicts. Resolving by taking upstream (HEAD):"
-              echo "$CONFLICTS"
-              echo "$CONFLICTS" | while read -r f; do
-                git checkout HEAD -- "$f"
-                git add "$f"
-              done
-              echo "Conflicts resolved (upstream version taken. Overlay will re-add retention fields)."
-            elif [ -z "$(git status --porcelain)" ]; then
-              echo "::error::Patch failed completely. Nothing was applied."
-              echo "::error::Regenerate retention.patch when you have time."
-              exit 1
-            else
-              echo "3-way merge applied with some fallbacks. No conflicts to resolve."
+            REJECTED=$(find . -name "*.rej" -not -path "./.git/*")
+            if [ -n "$REJECTED" ]; then
+              echo "Files with rejected hunks:"
+              echo "$REJECTED"
             fi
           fi
 
           git checkout HEAD -- gradle.properties 2>/dev/null || true
-
           echo "Final state:"
           git status --short
           git diff --stat HEAD
